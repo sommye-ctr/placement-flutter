@@ -5,6 +5,7 @@ import '../resources/R.dart';
 import '../resources/strings.dart';
 import '../shared/loadingPage.dart';
 import '../viewmodels/CandidateDetailsViewModel.dart';
+import 'NotificationSettingsView.dart';
 import 'baseView.dart';
 
 class CandidateDetailsView extends StatelessWidget {
@@ -85,6 +86,10 @@ class CandidateDetailsView extends StatelessWidget {
             height: 20,
           ),
           _myResumesButton(context, model.candidate, _width),
+          const SizedBox(
+            height: 20,
+          ),
+          NotificationSettingsView(width: _width),
           const SizedBox(
             height: 20,
           ),
