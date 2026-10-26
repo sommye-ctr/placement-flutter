@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:placement/services/generic/applyService.dart';
 import 'package:placement/services/generic/calendarService.dart';
 import 'package:placement/services/generic/resultService.dart';
+import 'package:placement/services/push/push_router.dart';
 import 'package:placement/services/push/push_service.dart';
 import 'package:placement/services/routing/navigationService.dart';
 import 'package:placement/shared/GlobalCache.dart';
@@ -29,6 +30,7 @@ void setupLocator() {
   locator.registerLazySingleton(() => GlobalCache());
   locator.registerLazySingleton(() => NavigationService());
   locator.registerLazySingleton(() => PushService());
+  locator.registerLazySingleton(() => PushRouter());
 
   locator.registerFactory(() => CalendarViewModel());
   locator.registerFactory(() => ResultPageViewModel());

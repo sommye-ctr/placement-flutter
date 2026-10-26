@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_settings/app_settings.dart';
@@ -13,6 +14,7 @@ import '../../shared/debugLog.dart';
 import '../auth/auth_service.dart';
 import '../generic/requestService.dart';
 import '../routing/navigationService.dart';
+import 'push_router.dart';
 
 /// Runs in its own isolate when a push arrives while the app is in the
 /// background. The OS shows the notification itself, so there is nothing to
@@ -50,6 +52,19 @@ class PushService {
     try {
       await Firebase.initializeApp();
       FirebaseMessaging.onBackgroundMessage(firebaseBackgroundHandler);
+      await _localNotifications.initialize(
+        settings: InitializationSettings(
+          android: AndroidInitializationSettings('@mipmap/launcher_icon'),
+          // Permission is asked for through FirebaseMessaging in register
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestBadgePermission: false,
+            requestSoundPermission: false,
+          ),
+        ),
+        onDidReceiveNotificationResponse: (response) =>
+            _openPayload(response.payload),
+      );
       await _localNotifications
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>()
@@ -57,6 +72,66 @@ class PushService {
       _available = true;
     } catch (e) {
       debugLog("Push notifications are unavailable: $e");
+      return;
+    }
+    await _listen();
+  }
+
+  Future<void> _listen() async {
+    PushRouter _router = locator<PushRouter>();
+    // Neither OS shows a push while the app is in the foreground
+    FirebaseMessaging.onMessage.listen(_showInForeground);
+    FirebaseMessaging.onMessageOpenedApp
+        .listen((message) => _router.open(message.data));
+    try {
+      RemoteMessage? _initial =
+          await FirebaseMessaging.instance.getInitialMessage();
+      if (_initial != null) {
+        _router.open(_initial.data);
+        return;
+      }
+      NotificationAppLaunchDetails? _launch =
+          await _localNotifications.getNotificationAppLaunchDetails();
+      if (_launch != null && _launch.didNotificationLaunchApp) {
+        _openPayload(_launch.notificationResponse?.payload);
+      }
+    } catch (e) {
+      debugLog("Reading the notification that opened the app failed: $e");
+    }
+  }
+
+  Future<void> _showInForeground(RemoteMessage message) async {
+    Map<String, dynamic> _data = message.data;
+    try {
+      await _localNotifications.show(
+        id: int.tryParse(_data['notificationId']?.toString() ?? '') ??
+            DateTime.now().millisecondsSinceEpoch.remainder(1 << 31),
+        title: _data['title'] ?? message.notification?.title,
+        body: message.notification?.body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            channel.id,
+            channel.name,
+            channelDescription: channel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        payload: json.encode(_data),
+      );
+    } catch (e) {
+      debugLog("Showing a foreground notification failed: $e");
+    }
+  }
+
+  void _openPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    try {
+      locator<PushRouter>()
+          .open(Map<String, dynamic>.from(json.decode(payload)));
+    } catch (e) {
+      debugLog("Opening a notification failed: $e");
     }
   }
 
@@ -87,6 +162,7 @@ class PushService {
   Future<void> unregister() async {
     _registered = false;
     _permitted = false;
+    locator<PushRouter>().clear();
     if (!_available) return;
     await locator<RequestService>().makeJsonRequest(
       'DELETE',

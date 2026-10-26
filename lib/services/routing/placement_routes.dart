@@ -17,7 +17,13 @@ class RouteGeneratorPlacement {
       case '/wrapper':
         return MaterialPageRoute(builder: (_) => WrapperPage());
       case '/home':
-        return MaterialPageRoute(builder: (_) => HomePage());
+        Map<String, dynamic>? _homeArgs =
+            settings.arguments as Map<String, dynamic>?;
+        return MaterialPageRoute(
+            builder: (_) => HomePage(
+                  initialTab: _homeArgs?['initialTab'] ?? 0,
+                  season: _homeArgs?['season'],
+                ));
       case '/result_details_branchwise':
         Object? _resultArgs = settings.arguments;
         return MaterialPageRoute(
