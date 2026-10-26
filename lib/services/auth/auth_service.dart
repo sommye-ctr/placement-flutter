@@ -10,6 +10,7 @@ import '../../resources/endpoints.dart';
 import '../../resources/strings.dart';
 import '../../shared/GlobalCache.dart';
 import '../../shared/debugLog.dart';
+import '../push/push_service.dart';
 
 class AuthService {
   // FetchService _fetchService;
@@ -71,6 +72,8 @@ class AuthService {
     _cache.profilesForMe = null;
     _cache.profilesOpenForAll = null;
     _cache.candidateData = null;
+    // Needs the access token, so it runs before the keys are deleted
+    await locator<PushService>().unregister();
     await _box.delete('access');
     await _box.delete('refresh');
     return true;

@@ -82,6 +82,30 @@ class PushService {
     }
   }
 
+  /// Call on logout, before the access token is deleted. Both steps are best
+  /// effort, so logout always completes.
+  Future<void> unregister() async {
+    _registered = false;
+    _permitted = false;
+    if (!_available) return;
+    await locator<RequestService>().makeJsonRequest(
+      'DELETE',
+      EndPoints.HOST + EndPoints.NOTIFICATIONS_TOKEN,
+      body: {'client_identifier': await _auth.pushClientIdentifier()},
+      timeout: const Duration(seconds: 5),
+    );
+    try {
+      // Once deleted here FCM rejects the old token, so this phone stops
+      // getting pushes even if the request above failed offline
+      await FirebaseMessaging.instance
+          // ignore: deprecated_member_use
+          .deleteToken()
+          .timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugLog("Deleting the push token failed: $e");
+    }
+  }
+
   Future<bool> _ensurePermission() async {
     FirebaseMessaging _messaging = FirebaseMessaging.instance;
     NotificationSettings _settings = await _messaging.getNotificationSettings();
