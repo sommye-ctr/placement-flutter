@@ -28,6 +28,8 @@ class EndPoints {
   static final String CALENDAR_EVENTS = '/api/placement_and_internship/calendar/';
   static const String NOTIFICATIONS_TOKEN = '/api/notifications/token/';
   static const String NOTIFICATIONS_SUBSCRIPTION = '/api/notifications/subscription/';
+  static const String USER_NOTIFICATIONS = '/api/notifications/user_notifications/';
+  static const String NOTIFICATIONS_READ = '/api/notifications/read/';
   static final List<String> RESULTS_COMPANY = [
     '/placement/company/',     // for placement
     '/internship/company/',    // for internship

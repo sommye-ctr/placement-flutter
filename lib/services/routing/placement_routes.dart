@@ -37,7 +37,7 @@ class RouteGeneratorPlacement {
                   args: _resultArgs,
                 ));
       case '/notifs':
-        return MaterialPageRoute(builder: (_) => NotificationsScreen());
+        return MaterialPageRoute(builder: (_) => const NotificationsScreen());
       case '/profileDetail':
         Object? _profileArgs = settings.arguments;
         return MaterialPageRoute(

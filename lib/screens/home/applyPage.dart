@@ -49,6 +49,15 @@ class _ApplyPageState extends State<ApplyPage>
           SliverAppBar(
             title: Text(Strings.APPLY_APPBAR),
             centerTitle: true,
+            actions: <Widget>[
+              IconButton(
+                icon: Icon(Icons.notifications),
+                tooltip: "Notifications",
+                onPressed: () {
+                  Navigator.of(context).pushNamed('/notifs');
+                },
+              ),
+            ],
             pinned: true,
             floating: true,
             forceElevated: boxIsScrolled,

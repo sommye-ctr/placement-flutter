@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:placement/services/generic/applyService.dart';
 import 'package:placement/services/generic/calendarService.dart';
 import 'package:placement/services/generic/notificationSettingsService.dart';
+import 'package:placement/services/generic/notificationsService.dart';
 import 'package:placement/services/generic/resultService.dart';
 import 'package:placement/services/push/push_router.dart';
 import 'package:placement/services/push/push_service.dart';
@@ -13,6 +14,7 @@ import 'package:placement/services/generic/requestService.dart';
 import 'package:placement/viewmodels/CandidateDetailsViewModel.dart';
 import 'package:placement/viewmodels/CompanyDetailViewModel.dart';
 import 'package:placement/viewmodels/NotificationSettingsViewModel.dart';
+import 'package:placement/viewmodels/NotificationsViewModel.dart';
 import 'package:placement/viewmodels/ProfilesAppliedViewModel.dart';
 import 'package:placement/viewmodels/ProfilesForAllViewModel.dart';
 import 'package:placement/viewmodels/ProfilesForMeViewModel.dart';
@@ -30,6 +32,7 @@ void setupLocator() {
   locator.registerLazySingleton(() => ResultService());
   locator.registerLazySingleton(() => ApplyService());
   locator.registerLazySingleton(() => NotificationSettingsService());
+  locator.registerLazySingleton(() => NotificationsService());
   locator.registerLazySingleton(() => GlobalCache());
   locator.registerLazySingleton(() => NavigationService());
   locator.registerLazySingleton(() => PushService());
@@ -46,5 +49,6 @@ void setupLocator() {
   locator.registerFactory(() => ResumeListViewModel());
   locator.registerFactory(() => CandidateDetailsViewModel());
   locator.registerFactory(() => NotificationSettingsViewModel());
+  locator.registerFactory(() => NotificationsViewModel());
   
 }
