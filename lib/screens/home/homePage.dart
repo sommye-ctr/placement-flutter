@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../locator.dart';
 import '../../resources/R.dart';
+import '../../services/push/push_service.dart';
 import '../../views/CandidateDetailsView.dart';
 import '../../views/ResultPageView.dart';
 import '../../views/calendarView.dart';
@@ -40,6 +42,10 @@ class _HomePageState extends State<HomePage>
   void initState() {
     super.initState();
     _tabController = TabController(vsync: this, length: 4);
+    // HomePage opens after login and on every launch while logged in
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      locator<PushService>().register();
+    });
   }
 
   @override

@@ -1,8 +1,18 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:app_settings/app_settings.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../locator.dart';
+import '../../resources/endpoints.dart';
 import '../../shared/debugLog.dart';
+import '../auth/auth_service.dart';
+import '../generic/requestService.dart';
+import '../routing/navigationService.dart';
 
 /// Runs in its own isolate when a push arrives while the app is in the
 /// background. The OS shows the notification itself, so there is nothing to
@@ -19,6 +29,7 @@ class PushService {
     importance: Importance.high,
   );
 
+  final AuthService _auth = AuthService();
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
@@ -27,6 +38,12 @@ class PushService {
   /// False when Firebase could not start, for example in a build without
   /// google-services.json or GoogleService-Info.plist. Push is then skipped.
   bool get available => _available;
+
+  /// True from register until logout. Token refreshes are only posted while
+  /// it is set, so a refresh during logout cannot register the token again.
+  bool _registered = false;
+  bool _permitted = false;
+  StreamSubscription<String>? _tokenRefresh;
 
   /// Call once before runApp
   Future<void> initialise() async {
@@ -41,5 +58,91 @@ class PushService {
     } catch (e) {
       debugLog("Push notifications are unavailable: $e");
     }
+  }
+
+  /// Call after login and on every launch while logged in. Asks for
+  /// permission if it is not granted, then posts this phone's token.
+  Future<void> register() async {
+    if (!_available || _registered) return;
+    _registered = true;
+    // The server subscribes registration tokens to topics and sends to them
+    // with firebase-admin. The newer register()/onRegistered API gives a
+    // Firebase Installation ID instead, which it cannot use.
+    _tokenRefresh ??=
+        // ignore: deprecated_member_use
+        FirebaseMessaging.instance.onTokenRefresh.listen(_postToken);
+    try {
+      _permitted = await _ensurePermission();
+      if (!_permitted) return;
+      // ignore: deprecated_member_use
+      String? _token = await FirebaseMessaging.instance.getToken();
+      if (_token != null) await _postToken(_token);
+    } catch (e) {
+      debugLog("Push registration failed: $e");
+    }
+  }
+
+  Future<bool> _ensurePermission() async {
+    FirebaseMessaging _messaging = FirebaseMessaging.instance;
+    NotificationSettings _settings = await _messaging.getNotificationSettings();
+    if (_isGranted(_settings.authorizationStatus)) return true;
+    if (_osWillNotAsk(_settings.authorizationStatus)) {
+      await _offerSettings();
+      return false;
+    }
+    _settings = await _messaging.requestPermission();
+    return _isGranted(_settings.authorizationStatus);
+  }
+
+  bool _isGranted(AuthorizationStatus status) {
+    return status == AuthorizationStatus.authorized ||
+        status == AuthorizationStatus.provisional;
+  }
+
+  /// iOS reports a refusal as denied and never shows the prompt again.
+  /// Android 13+ reports deniedPermanently after the second refusal.
+  bool _osWillNotAsk(AuthorizationStatus status) {
+    return status == AuthorizationStatus.deniedPermanently ||
+        (Platform.isIOS && status == AuthorizationStatus.denied);
+  }
+
+  Future<void> _offerSettings() async {
+    BuildContext? _context =
+        locator<NavigationService>().navigatorKey.currentContext;
+    if (_context == null) return;
+    await showDialog(
+        context: _context,
+        builder: (context) => AlertDialog(
+              content: Text(
+                  "Notifications are turned off for Placement Online. Turn them on in Settings to hear about new profiles, results and your applications."),
+              actions: <Widget>[
+                TextButton(
+                  child: Text("Not now"),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+                TextButton(
+                  child: Text("Open settings"),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    AppSettings.openAppSettings(
+                        type: AppSettingsType.notification);
+                  },
+                ),
+              ],
+            ));
+  }
+
+  Future<void> _postToken(String token) async {
+    if (!_registered || !_permitted) return;
+    await locator<RequestService>().makeJsonRequest(
+      'POST',
+      EndPoints.HOST + EndPoints.NOTIFICATIONS_TOKEN,
+      body: {
+        'token': token,
+        'client_identifier': await _auth.pushClientIdentifier(),
+      },
+    );
   }
 }

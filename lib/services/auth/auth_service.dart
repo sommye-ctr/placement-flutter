@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../locator.dart';
 import '../../resources/endpoints.dart';
@@ -73,6 +74,17 @@ class AuthService {
     await _box.delete('access');
     await _box.delete('refresh');
     return true;
+  }
+
+  /// Names this install's push token on the server. It is created once and
+  /// kept across logins, so a new login replaces the token instead of adding one.
+  Future<String> pushClientIdentifier() async {
+    String? _identifier = _box.get('pushClientIdentifier');
+    if (_identifier == null) {
+      _identifier = 'placement-app:' + Uuid().v4();
+      await _box.put('pushClientIdentifier', _identifier);
+    }
+    return _identifier;
   }
 
   _encrypt(String access, String refresh) async {
