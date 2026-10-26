@@ -30,10 +30,12 @@ class EndPoints {
   static final List<String> RESULTS_COMPANY = [
     '/placement/company/',     // for placement
     '/internship/company/',    // for internship
+    '/early_internship/company/',    // for early internship
   ];
   static final List<String> RESULTS_BRANCH = [
     '/placement/branch/',     // for placement
     '/internship/branch/',    // for internship
+    '/early_internship/branch/',    // for early internship
   ];
 
   // Amidst the Trials on Dathomir

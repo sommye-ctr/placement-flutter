@@ -35,7 +35,18 @@ class ModelResources {
   static final RESULT_OPTIONS = [
     ResultModel(key: 0,value: "Placement "),
     ResultModel(key: 1,value: "Internship "),
+    ResultModel(key: 2,value: "Early Internship "),
   ];
+
+  /// The RESULT_OPTIONS key for a season code sent with a push
+  static int? resultTypeForSeason(String? season) {
+    switch (season) {
+      case "pla": return 0;
+      case "int": return 1;
+      case "ear": return 2;
+      default: return null;
+    }
+  }
 
   // YearModel can be used since we only need a key and a string object
   static final SORT_OPTIONS = [
