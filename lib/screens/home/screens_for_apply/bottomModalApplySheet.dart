@@ -9,15 +9,14 @@ import '../../../services/generic/requestService.dart';
 import '../../../shared/loadingPage.dart';
 
 class BottomModalApplySheet extends StatefulWidget {
-  BottomModalApplySheet({super.key, required this.profile});
-  final dynamic profile;
+  BottomModalApplySheet({super.key, required this.profileId});
+  final int profileId;
 
   @override
   _BottomModalApplySheetState createState() => _BottomModalApplySheetState();
 }
 
 class _BottomModalApplySheetState extends State<BottomModalApplySheet> {
-  late dynamic profile;
   var _fetch;
   late RequestService _requestService;
   late List<ResumeModel> _resumeList;
@@ -25,7 +24,6 @@ class _BottomModalApplySheetState extends State<BottomModalApplySheet> {
 
   @override
   void initState() {
-    profile = widget.profile;
     _fetch = FetchService();
     _requestService = locator<RequestService>();
     _resumeList = [];
@@ -98,7 +96,7 @@ class _BottomModalApplySheetState extends State<BottomModalApplySheet> {
                                                 EndPoints.APPLICATIONS,
                                             {
                                           "profile":
-                                              profile.profileId.toString(),
+                                              widget.profileId.toString(),
                                           "resume":
                                               snapshot.data[index].id.toString()
                                           //"cover_letter": null

@@ -1,7 +1,9 @@
+import 'dart:convert';
 
 import 'package:placement/locator.dart';
 import 'package:placement/models/DetailCompanyProfileModel.dart';
 import 'package:placement/models/candidateModel.dart';
+import 'package:placement/models/placement_exception.dart';
 import 'package:placement/models/profilesModel.dart';
 import 'package:placement/models/resumeModel.dart';
 import 'package:placement/resources/endpoints.dart';
@@ -12,12 +14,16 @@ class ApplyService {
   final RequestService _requestService = locator<RequestService>();
   final GlobalCache _cache = locator<GlobalCache>();
 
+  /// Throws [ProfileNotOpenException] on a 404, which is what the API returns
+  /// for a profile of another season or an ended session
   Future<DetailCompanyProfileModel?> fetchCompanyDetails(int profileId) async {
-    var _data = await _requestService.makeGetRequest(
+    var _res = await _requestService.makeJsonRequest('GET',
       EndPoints.HOST + EndPoints.PROFILES_ALL + profileId.toString() + '/'
     );
-    if(_data != -1 && _data != -2) {
-      return DetailCompanyProfileModel.fromJson(_data);
+    if(_res == null) return null;
+    if(_res.statusCode == 404) throw ProfileNotOpenException();
+    if(_res.statusCode == 200) {
+      return DetailCompanyProfileModel.fromJson(json.decode(_res.body));
     }
     return null;
   }

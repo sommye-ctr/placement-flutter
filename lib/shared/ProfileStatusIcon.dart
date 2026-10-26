@@ -76,7 +76,7 @@ class ProfileStatusIcon extends StatelessWidget {
           onPressed: () async {
             bool? _didApply = await showModalBottomSheet<bool>(
                 context: context,
-                builder: (context) => BottomModalApplySheet(profile: profile));
+                builder: (context) => BottomModalApplySheet(profileId: profile.profileId!));
               if (_didApply == true){
                 debugLog("APPLIED!!");
                 model.refresh();

@@ -66,8 +66,7 @@ class ProfilesForMeView extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).pushNamed("/profileDetail", arguments: {
                   "profileId": profiles[index].profileId,
-                  "parentViewModel": model,
-                  "profileModel": profiles[index]
+                  "parentViewModel": model
                 });
               },
               trailing: ProfileStatusIcon(

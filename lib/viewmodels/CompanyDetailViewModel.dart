@@ -2,14 +2,21 @@ import 'package:jiffy/jiffy.dart';
 
 import '../locator.dart';
 import '../models/DetailCompanyProfileModel.dart';
+import '../models/placement_exception.dart';
+import '../services/api_models/deleteService.dart';
 import '../services/generic/applyService.dart';
+import '../shared/GlobalCache.dart';
 import 'BaseViewModel.dart';
 
 class CompanyDetailViewModel extends BaseViewModel {
   DetailCompanyProfileModel? _companyProfile;
   final ApplyService _applyService = locator<ApplyService>();
+  final GlobalCache _cache = locator<GlobalCache>();
+  final DeleteService _deleteService = DeleteService();
   late int _profileId;
   DetailCompanyProfileModel? get companyProfile => _companyProfile;
+  String? _notOpenMessage;
+  String? get notOpenMessage => _notOpenMessage;
 
   String formatIt(String? it) {
     if (it == null || it == "") return "-";
@@ -58,7 +65,25 @@ class CompanyDetailViewModel extends BaseViewModel {
   Future<void> fetchCompanyDetails(int profileId) async {
     _profileId = profileId;
     setLoading();
-    _companyProfile = await _applyService.fetchCompanyDetails(profileId);
+    try {
+      _companyProfile = await _applyService.fetchCompanyDetails(profileId);
+      _notOpenMessage = null;
+    } on ProfileNotOpenException catch (e) {
+      _companyProfile = null;
+      _notOpenMessage = e.message;
+    }
     setIdle();
+  }
+
+  Future<void> withdraw(int applicationId) async {
+    await _deleteService.deleteApplicationService(applicationId);
+  }
+
+  /// The profile lists cache each profile's status. A push opens this screen
+  /// without a list to refresh, so an apply or withdraw clears the cache
+  /// instead.
+  void clearProfileCache() {
+    _cache.profilesForMe = null;
+    _cache.profilesOpenForAll = null;
   }
 }

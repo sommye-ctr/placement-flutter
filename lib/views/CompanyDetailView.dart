@@ -37,10 +37,12 @@ class CompanyDetailView extends StatelessWidget {
           appBar: AppBar(
             title: Text("Profile Details"),
           ),
-          body: (model.isBusy || companyProfile == null)
+          body: model.isBusy
               ? Center(
                   child: LoadingPage(),
                 )
+              : (companyProfile == null)
+              ? _notLoaded(model)
               : ConstrainedBox(
                   constraints: BoxConstraints.expand(),
                   child: SingleChildScrollView(
@@ -82,6 +84,20 @@ class CompanyDetailView extends StatelessWidget {
                     ),
                   ),
                 ),
+        ),
+      ),
+    );
+  }
+
+  Widget _notLoaded(CompanyDetailViewModel model) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(20),
+        child: Text(
+          model.notOpenMessage ??
+              "Could not load this profile. Please check your connection.",
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFF666666), fontSize: 16),
         ),
       ),
     );
@@ -370,8 +386,8 @@ class CompanyDetailView extends StatelessWidget {
 
   Widget _applyButton(
       BuildContext context, CompanyDetailViewModel model, DetailCompanyProfileModel companyProfile, double _width) {
+    // Null when the screen was opened from a notification
     dynamic parentViewModel = args["parentViewModel"];
-    dynamic profileModel = args["profileModel"];
     switch (companyProfile.profileStatus) {
       case 'branch_not_eligible':
         return InkWell(
@@ -442,9 +458,9 @@ class CompanyDetailView extends StatelessWidget {
           onTap: () async {
             bool? _didApply = await showModalBottomSheet<bool>(
                 context: context,
-                builder: (context) => BottomModalApplySheet(profile: profileModel));
+                builder: (context) => BottomModalApplySheet(profileId: companyProfile.id!));
               if (_didApply == true){
-                parentViewModel.refresh();
+                _refreshProfileLists(model, parentViewModel);
                 model.refreshDetails();
               }
           },
@@ -476,8 +492,9 @@ class CompanyDetailView extends StatelessWidget {
                         TextButton(
                           child: Text("Sure"),
                           onPressed: () async {
-                            await parentViewModel.deleteApplication(
+                            await model.withdraw(
                                 companyProfile.application.id);
+                            _refreshProfileLists(model, parentViewModel);
                             model.refreshDetails();
                             Navigator.of(context).pop();
                           },
@@ -515,6 +532,15 @@ class CompanyDetailView extends StatelessWidget {
         );
       default:
         return Icon(Icons.signal_cellular_connected_no_internet_4_bar);
+    }
+  }
+
+  void _refreshProfileLists(
+      CompanyDetailViewModel model, dynamic parentViewModel) {
+    if (parentViewModel != null) {
+      parentViewModel.refresh();
+    } else {
+      model.clearProfileCache();
     }
   }
 
